@@ -1,0 +1,234 @@
+<title>タスク管理表</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+  /* Layout: 1カラムの業務ダッシュボード。細い罫線と余白で区切り、数字を主役にする。 */
+  :root { --bg:#f1f3f7; --card:#ffffff; --fg:#17202f; --muted:#667389; --accent:#1c3d6e; --accent-fg:#ffffff; --line:#e1e5ed; --head:#f6f8fb; --hover:#f6f8fc; --shadow:0 1px 2px rgba(23,32,47,.05);
+          --hi:#b42318; --hi-bg:#fdecea; --mid:#8f5a05; --mid-bg:#fdf1d9; --lo:#4a5568; --lo-bg:#eceff4; --ok:#1b7a4b; --ok-bg:#e3f4ea; --prog:#1f4e8c; --prog-bg:#e3ecf8; --up:#c0262d; --down:#1b6fb5; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#0e1218; --card:#161c26; --fg:#e6eaf2; --muted:#8c98ae; --accent:#7aa6ea; --accent-fg:#0b1220; --line:#252d3b; --head:#1a212d; --hover:#1a2230; --shadow:none;
+          --hi:#ff9a8f; --hi-bg:#3a1f1d; --mid:#f0c066; --mid-bg:#3a2f18; --lo:#aab3c5; --lo-bg:#262d3b; --ok:#6fd49c; --ok-bg:#17302370; --prog:#8fb8f2; --prog-bg:#1c2b44; --up:#ff8a8f; --down:#7fb8f0; color-scheme:dark; } }
+  :root[data-theme="dark"] { --bg:#0e1218; --card:#161c26; --fg:#e6eaf2; --muted:#8c98ae; --accent:#7aa6ea; --accent-fg:#0b1220; --line:#252d3b; --head:#1a212d; --hover:#1a2230; --shadow:none;
+          --hi:#ff9a8f; --hi-bg:#3a1f1d; --mid:#f0c066; --mid-bg:#3a2f18; --lo:#aab3c5; --lo-bg:#262d3b; --ok:#6fd49c; --ok-bg:#17302370; --prog:#8fb8f2; --prog-bg:#1c2b44; --up:#ff8a8f; --down:#7fb8f0; color-scheme:dark; }
+  * { box-sizing:border-box; }
+  body { background:var(--bg); color:var(--fg); font-family:Inter,"Noto Sans JP",system-ui,sans-serif; font-size:14px; line-height:1.5; -webkit-font-smoothing:antialiased; padding-block:32px 48px; padding-left:max(16px, env(safe-area-inset-left, 0px)); padding-right:max(16px, env(safe-area-inset-right, 0px)); }
+  main { max-width:980px; margin:0 auto; display:flex; flex-direction:column; gap:20px; }
+  h1 { font-size:1.4rem; font-weight:700; letter-spacing:.01em; margin:0; }
+  .sub { color:var(--muted); font-size:.82rem; margin-top:2px; font-variant-numeric:tabular-nums; }
+  .panel { background:var(--card); border:1px solid var(--line); border-radius:8px; box-shadow:var(--shadow); }
+
+  /* 集計：1本のストリップ */
+  .stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:1px; background:var(--line); border:1px solid var(--line); border-radius:8px; overflow:hidden; box-shadow:var(--shadow); }
+  .stat { background:var(--card); padding:14px 18px; }
+  .stat .k { color:var(--muted); font-size:.72rem; font-weight:600; letter-spacing:.06em; }
+  .stat .v { font-size:1.7rem; font-weight:600; font-variant-numeric:tabular-nums; margin-top:4px; line-height:1.2; }
+  .stat.warn .v { color:var(--hi); }
+
+  /* 株価チェック */
+  .stock { padding:18px 20px; display:flex; flex-direction:column; gap:16px; }
+  .stock-head { display:flex; flex-wrap:wrap; align-items:baseline; gap:6px 16px; }
+  .stock-head .nm { font-weight:700; font-size:.95rem; }
+  .stock-head .cd { color:var(--muted); font-size:.78rem; padding:1px 8px; border:1px solid var(--line); border-radius:10px; }
+  .stock-head .px { font-size:2rem; font-weight:600; font-variant-numeric:tabular-nums; margin-left:auto; line-height:1.1; }
+  .stock-head .ch { font-weight:600; font-variant-numeric:tabular-nums; }
+  .up { color:var(--up); } .down { color:var(--down); }
+  .sgrid { display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:10px; }
+  .sres { display:flex; flex-wrap:wrap; gap:6px 28px; font-variant-numeric:tabular-nums; padding-top:14px; border-top:1px solid var(--line); }
+  .sres:empty { display:none; }
+  .sres span { color:var(--muted); font-size:.8rem; } .sres span b { color:var(--fg); font-size:.95rem; font-weight:600; margin-left:6px; }
+  .sres span b.up { color:var(--up); } .sres span b.down { color:var(--down); }
+  .sfoot { display:flex; flex-wrap:wrap; align-items:center; gap:8px 14px; color:var(--muted); font-size:.78rem; }
+  .sfoot button { padding:7px 14px; }
+  #s-state { font-weight:600; color:var(--fg); }
+
+  /* 入力フォーム */
+  form { display:grid; grid-template-columns:2fr 1fr 1fr 1fr auto; gap:10px; padding:16px; align-items:end; }
+  label { display:flex; flex-direction:column; gap:5px; font-size:.72rem; font-weight:600; letter-spacing:.04em; color:var(--muted); min-width:0; }
+  input, select { font:inherit; font-size:.9rem; font-weight:400; letter-spacing:0; color:var(--fg); background:var(--card); border:1px solid var(--line); border-radius:6px; padding:8px 10px; min-width:0; transition:border-color .15s, box-shadow .15s; }
+  input:hover, select:hover { border-color:color-mix(in srgb, var(--muted) 50%, var(--line)); }
+  input:focus, select:focus { outline:none; border-color:var(--accent); box-shadow:0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
+  button { font:inherit; font-size:.88rem; cursor:pointer; border:0; border-radius:6px; padding:9px 18px; background:var(--accent); color:var(--accent-fg); font-weight:600; transition:filter .15s; }
+  button:hover { filter:brightness(1.1); }
+  button:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+
+  /* 一覧 */
+  .bar { display:flex; gap:10px; flex-wrap:wrap; align-items:center; padding:12px 16px; border-bottom:1px solid var(--line); }
+  .bar .grow { flex:1; min-width:160px; }
+  .tabs { display:flex; gap:2px; flex-wrap:wrap; }
+  .tabs button { background:transparent; color:var(--muted); padding:6px 12px; font-weight:500; font-size:.85rem; }
+  .tabs button:hover { background:var(--hover); filter:none; color:var(--fg); }
+  .tabs button.active { background:var(--prog-bg); color:var(--prog); font-weight:600; }
+  .tablewrap { overflow-x:auto; }
+  table { width:100%; border-collapse:collapse; min-width:700px; }
+  th { background:var(--head); text-align:left; font-size:.7rem; color:var(--muted); font-weight:600; letter-spacing:.06em; padding:10px 16px; white-space:nowrap; border-bottom:1px solid var(--line); }
+  td { padding:12px 16px; border-top:1px solid var(--line); vertical-align:middle; }
+  tbody tr:first-child td { border-top:0; }
+  tbody tr:hover td { background:var(--hover); }
+  td.title { width:38%; overflow-wrap:anywhere; font-weight:500; }
+  tr.done td.title { color:var(--muted); text-decoration:line-through; font-weight:400; }
+  .due { font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .due.over { color:var(--hi); font-weight:600; }
+  .pill { display:inline-block; padding:2px 10px; border-radius:10px; font-size:.72rem; font-weight:600; }
+  .p-high { background:var(--hi-bg); color:var(--hi); } .p-mid { background:var(--mid-bg); color:var(--mid); } .p-low { background:var(--lo-bg); color:var(--lo); }
+  td select { padding:5px 8px; font-size:.82rem; }
+  .del { background:transparent; color:var(--muted); padding:4px 8px; font-weight:400; }
+  .del:hover { color:var(--hi); filter:none; }
+  .empty { padding:36px; text-align:center; color:var(--muted); }
+  @media (prefers-reduced-motion: reduce) { * { transition:none !important; } }
+  @media (max-width:640px) { form { grid-template-columns:1fr 1fr; } form label:first-child { grid-column:1 / -1; } form button { grid-column:1 / -1; } .stock-head .px { margin-left:0; width:100%; } }
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Noto+Sans+JP:wght@400;700&display=swap">
+<main>
+  <div>
+    <h1>タスク管理表</h1>
+    <div class="sub" id="today"></div>
+  </div>
+  <section class="stats" id="stats"></section>
+  <section class="panel stock" aria-label="朝の株価チェック">
+    <div class="stock-head">
+      <span class="nm">朝の株価チェック　日本ペイントホールディングス</span><span class="cd">4612 東証プライム</span>
+      <span class="px" id="s-px">—</span><span class="ch" id="s-ch"></span>
+    </div>
+    <div class="sgrid">
+      <label>現在値（円）<input type="number" id="s-cur" step="0.1" inputmode="decimal"></label>
+      <label>前日終値（円）<input type="number" id="s-prev" step="0.1" inputmode="decimal"></label>
+      <label>価格の基準日<input type="date" id="s-asof"></label>
+      <label>保有株数（株）<input type="number" id="s-qty" min="0" inputmode="numeric"></label>
+      <label>取得単価（円）<input type="number" id="s-cost" min="0" step="0.1" inputmode="decimal"></label>
+    </div>
+    <div class="sres" id="s-res"></div>
+    <div class="sfoot">
+      <button type="button" id="s-check">本日の株価チェックを完了</button>
+      <span id="s-state"></span>
+      <span>株価は自動取得しません。初期値は11月25日終値の参考値です。証券会社や株探で確認した値を入力してください。</span>
+    </div>
+  </section>
+  <section class="panel">
+    <form id="form">
+      <label>タスク名<input type="text" id="f-title" required placeholder="例：見積書の作成"></label>
+      <label>担当者<input type="text" id="f-owner" placeholder="例：山田"></label>
+      <label>期限<input type="date" id="f-due"></label>
+      <label>優先度<select id="f-pri"><option value="2">中</option><option value="1">高</option><option value="3">低</option></select></label>
+      <button type="submit">登録</button>
+    </form>
+  </section>
+  <section class="panel">
+    <div class="bar">
+      <div class="tabs" id="tabs"></div>
+      <input class="grow" type="search" id="q" placeholder="タスク名・担当者で検索">
+    </div>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>タスク名</th><th>担当者</th><th>期限</th><th>優先度</th><th>ステータス</th><th></th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <div class="empty" id="empty" hidden>該当するタスクはありません</div>
+  </section>
+</main>
+<script>
+const KEY = 'task-board-v1';
+const ST = ['未着手','進行中','完了'];
+const PRI = { 1:['高','p-high'], 2:['中','p-mid'], 3:['低','p-low'] };
+const $ = id => document.getElementById(id);
+const iso = d => { const z = new Date(d.getTime() - d.getTimezoneOffset()*60000); return z.toISOString().slice(0,10); };
+const todayStr = iso(new Date());
+const off = n => { const d = new Date(); d.setDate(d.getDate()+n); return iso(d); };
+let tasks = [], tab = '全て', uid = 1;
+try { tasks = JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) {}
+if (!tasks.length) tasks = [
+  { id:1, title:'月次売上報告書の作成（サンプル）', owner:'山田', due:off(-2), pri:1, st:'進行中' },
+  { id:2, title:'取引先への見積書送付（サンプル）', owner:'佐藤', due:off(1), pri:1, st:'未着手' },
+  { id:3, title:'議事録の共有（サンプル）', owner:'鈴木', due:off(3), pri:3, st:'完了' },
+  { id:4, title:'来期予算案のレビュー（サンプル）', owner:'田中', due:off(7), pri:2, st:'未着手' }
+];
+uid = Math.max(0, ...tasks.map(t => t.id)) + 1;
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(tasks)); } catch (e) {} };
+const overdue = t => t.st !== '完了' && t.due && t.due < todayStr;
+
+function render() {
+  $('today').textContent = '本日 ' + todayStr.replace(/-/g, '/');
+  const n = tasks.length, done = tasks.filter(t => t.st === '完了').length;
+  const stats = [
+    ['全タスク', n + ' 件'], ['進行中', tasks.filter(t => t.st === '進行中').length + ' 件'],
+    ['期限超過', tasks.filter(overdue).length + ' 件', overdue.length, tasks.some(overdue)],
+    ['完了率', (n ? Math.round(done / n * 100) : 0) + ' %']
+  ];
+  $('stats').innerHTML = stats.map(s => `<div class="stat${s[3] ? ' warn' : ''}"><div class="k">${s[0]}</div><div class="v">${s[1]}</div></div>`).join('');
+
+  $('tabs').innerHTML = '';
+  for (const k of ['全て', ...ST, '期限超過']) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.textContent = k;
+    if (k === tab) b.className = 'active';
+    b.onclick = () => { tab = k; render(); };
+    $('tabs').appendChild(b);
+  }
+  const q = $('q').value.trim().toLowerCase();
+  const list = tasks.filter(t => (tab === '全て' || (tab === '期限超過' ? overdue(t) : t.st === tab))
+      && (!q || (t.title + t.owner).toLowerCase().includes(q)))
+    .sort((a, b) => (a.st === '完了') - (b.st === '完了') || (a.due || '9999').localeCompare(b.due || '9999') || a.pri - b.pri);
+  $('empty').hidden = list.length > 0;
+  const tb = $('rows'); tb.innerHTML = '';
+  for (const t of list) {
+    const tr = document.createElement('tr');
+    if (t.st === '完了') tr.className = 'done';
+    const cell = (cls) => { const td = document.createElement('td'); if (cls) td.className = cls; tr.appendChild(td); return td; };
+    cell('title').textContent = t.title;
+    cell().textContent = t.owner || '—';
+    const d = cell('due' + (overdue(t) ? ' over' : '')); d.textContent = t.due ? t.due.replace(/-/g, '/') + (overdue(t) ? '（超過）' : '') : '—';
+    const p = cell(); p.innerHTML = `<span class="pill ${PRI[t.pri][1]}">${PRI[t.pri][0]}</span>`;
+    const s = document.createElement('select');
+    s.setAttribute('aria-label', 'ステータス');
+    s.innerHTML = ST.map(x => `<option${x === t.st ? ' selected' : ''}>${x}</option>`).join('');
+    s.onchange = () => { t.st = s.value; save(); render(); };
+    cell().appendChild(s);
+    const del = document.createElement('button');
+    del.type = 'button'; del.className = 'del'; del.textContent = '削除';
+    del.onclick = () => { tasks = tasks.filter(x => x !== t); save(); render(); };
+    cell().appendChild(del);
+    tb.appendChild(tr);
+  }
+}
+$('form').onsubmit = e => {
+  e.preventDefault();
+  const title = $('f-title').value.trim();
+  if (!title) return;
+  tasks.push({ id:uid++, title, owner:$('f-owner').value.trim(), due:$('f-due').value, pri:+$('f-pri').value, st:'未着手' });
+  $('form').reset();
+  save(); render();
+};
+$('q').oninput = render;
+render();
+
+/* ===== 朝の株価チェック（日本ペイントHD 4612） ===== */
+const SKEY = 'stock-4612-v1';
+const sdef = { cur:'1438.5', prev:'1382.5', asof:'2026-11-25', qty:'', cost:'', checked:'' };
+let S = { ...sdef };
+try { Object.assign(S, JSON.parse(localStorage.getItem(SKEY)) || {}); } catch (e) {}
+const sf = (n, d = 1) => n.toLocaleString('ja-JP', { minimumFractionDigits:d, maximumFractionDigits:d });
+const sg = n => n > 0 ? '+' : n < 0 ? '−' : '';
+const sc = n => n > 0 ? 'up' : n < 0 ? 'down' : '';
+function renderStock() {
+  const cur = parseFloat(S.cur), prev = parseFloat(S.prev), qty = parseFloat(S.qty), cost = parseFloat(S.cost);
+  $('s-px').textContent = isNaN(cur) ? '—' : sf(cur) + ' 円';
+  const ch = $('s-ch');
+  if (!isNaN(cur) && prev > 0) { const d = cur - prev; ch.className = 'ch ' + sc(d); ch.textContent = `${sg(d)}${sf(Math.abs(d))} 円（${sg(d)}${sf(Math.abs(d / prev * 100), 2)}%）`; }
+  else { ch.className = 'ch'; ch.textContent = ''; }
+  const res = [];
+  if (!isNaN(cur) && qty > 0) {
+    res.push(`<span>評価額 <b>${sf(cur * qty, 0)} 円</b></span>`);
+    if (!isNaN(prev)) { const d = (cur - prev) * qty; res.push(`<span>前日比 <b class="${sc(d)}">${sg(d)}${sf(Math.abs(d), 0)} 円</b></span>`); }
+    if (cost > 0) { const p = (cur - cost) * qty; res.push(`<span>評価損益 <b class="${sc(p)}">${sg(p)}${sf(Math.abs(p), 0)} 円（${sg(p)}${sf(Math.abs((cur - cost) / cost * 100), 2)}%）</b></span>`); }
+  }
+  $('s-res').innerHTML = res.join('');
+  const done = S.checked === todayStr;
+  $('s-state').textContent = done ? '✔ 本日チェック済み' : '本日は未チェック';
+  $('s-check').disabled = done;
+  $('s-check').style.opacity = done ? .5 : 1;
+}
+[['cur','s-cur'],['prev','s-prev'],['asof','s-asof'],['qty','s-qty'],['cost','s-cost']].forEach(([k, id]) => {
+  $(id).value = S[k];
+  $(id).addEventListener('input', () => { S[k] = $(id).value; try { localStorage.setItem(SKEY, JSON.stringify(S)); } catch (e) {} renderStock(); });
+});
+$('s-check').onclick = () => { S.checked = todayStr; try { localStorage.setItem(SKEY, JSON.stringify(S)); } catch (e) {} renderStock(); };
+renderStock();
+</script>
